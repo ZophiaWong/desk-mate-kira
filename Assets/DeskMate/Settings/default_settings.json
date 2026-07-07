@@ -1,0 +1,12 @@
+{
+  "characterMode": "colleague",
+  "activityLevel": "standard",
+  "soundEnabled": true,
+  "volume": 0.5,
+  "focusDurationMinutes": 25,
+  "showBubbleText": true,
+  "alwaysOnTop": true,
+  "clickThroughEnabled": false,
+  "automaticHitTestEnabled": true,
+  "hitTestMode": "raycast"
+}

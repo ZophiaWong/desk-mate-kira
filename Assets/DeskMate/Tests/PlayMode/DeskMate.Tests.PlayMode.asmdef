@@ -1,0 +1,20 @@
+{
+  "name": "DeskMate.Tests.PlayMode",
+  "rootNamespace": "DeskMate.Tests",
+  "references": [
+    "DeskMate.Runtime",
+    "Kirurobo.UniWindowController"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "noEngineReferences": false
+}

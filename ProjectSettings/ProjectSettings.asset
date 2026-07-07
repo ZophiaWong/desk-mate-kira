@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 26
+  productGUID: 9b1d8af64c994a7aa66f52e8e2f29e3e
+  companyName: DeskMate
+  productName: Desk Mate Kira
+  defaultScreenWidth: 480
+  defaultScreenHeight: 720
+  m_ActiveColorSpace: 1
+  runInBackground: 1
+  captureSingleScreen: 0
+  useFlipModelSwapchain: 0
+  resizableWindow: 0
+  visibleInBackground: 1
+  allowFullscreenSwitch: 0
+  forceSingleInstance: 1
+  activeInputHandler: 2
+  m_BuildTargetGraphicsAPIs:
+  - m_BuildTarget: Standalone
+    m_APIs: 02000000
+    m_Automatic: 0
+  scriptingBackend:
+    Standalone: 0
+  apiCompatibilityLevelPerPlatform:
+    Standalone: 6
+  targetArchitectures:
+    Standalone: 1
+  fullscreenMode: 3
+  defaultIsNativeResolution: 0
+  defaultWebScreenWidth: 960
+  defaultWebScreenHeight: 600
+  m_SplashScreenBackgroundColor: {r: 0, g: 0, b: 0, a: 0}

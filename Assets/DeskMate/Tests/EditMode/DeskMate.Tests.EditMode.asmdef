@@ -1,0 +1,21 @@
+{
+  "name": "DeskMate.Tests.EditMode",
+  "rootNamespace": "DeskMate.Tests",
+  "references": [
+    "DeskMate.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "noEngineReferences": false
+}

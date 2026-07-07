@@ -1,0 +1,28 @@
+{
+  "lines": [
+    {
+      "id": "focus_started",
+      "text": "开始吧，我坐好了。"
+    },
+    {
+      "id": "focus_completed",
+      "text": "完成。休息一下。"
+    },
+    {
+      "id": "mouse_hover",
+      "text": "嗯？"
+    },
+    {
+      "id": "mouse_click",
+      "text": "别戳太多次。"
+    },
+    {
+      "id": "drag_start",
+      "text": "我换个位置。"
+    },
+    {
+      "id": "typing_started",
+      "text": "我在。"
+    }
+  ]
+}
