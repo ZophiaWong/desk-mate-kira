@@ -1,4 +1,5 @@
 # Unity generated folders
+.utmp/
 [Ll]ibrary/
 [Tt]emp/
 [Oo]bj/
@@ -7,11 +8,14 @@
 [Ll]ogs/
 [Uu]ser[Ss]ettings/
 [Mm]emoryCaptures/
+[Rr]ecordings/
 Profiles/
 
 # Unity generated files
+*.log
 *.csproj
 *.sln
+*.slnx
 *.suo
 *.tmp
 *.user
@@ -23,10 +27,32 @@ Profiles/
 *.mdb
 *.opendb
 *.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+*.unitypackage
+*.unitypackage.meta
+mono_crash.*
+
+# Local/manual Live2D imports
+Assets/Live2D/
+Assets/Live2D.meta
+Assets/DeskMate/Live2D/PlaceholderCharacter/*/
+Assets/DeskMate/Live2D/PlaceholderCharacter/*.meta
+!Assets/DeskMate/Live2D/PlaceholderCharacter/README.md
+!Assets/DeskMate/Live2D/PlaceholderCharacter/README.md.meta
+
+# Cubism import side effects when SDK is local-only
+Assets/csc.rsp
+Assets/csc.rsp.meta
+Assets/mcs.rsp
+Assets/mcs.rsp.meta
 
 # OS/editor files
 .DS_Store
 Thumbs.db
+.vs/
+.gradle/
 .idea/
 .vscode/
 

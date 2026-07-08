@@ -5,6 +5,7 @@ namespace DeskMate
     public sealed class DeskMateCharacterController : MonoBehaviour
     {
         [SerializeField] private Live2DModelController modelController;
+        [SerializeField] private Live2DCharacterAdapter live2DAdapter;
 
         public CharacterStateMachine StateMachine { get; private set; }
 
@@ -13,6 +14,11 @@ namespace DeskMate
             if (modelController == null)
             {
                 modelController = GetComponent<Live2DModelController>();
+            }
+
+            if (live2DAdapter == null)
+            {
+                live2DAdapter = GetComponent<Live2DCharacterAdapter>();
             }
 
             Initialize(new CharacterStateMachine());
@@ -26,6 +32,12 @@ namespace DeskMate
             }
 
             StateMachine = stateMachine;
+            if (live2DAdapter == null)
+            {
+                live2DAdapter = GetComponent<Live2DCharacterAdapter>();
+            }
+
+            live2DAdapter?.Initialize(modelController);
             StateMachine.StateChanged += OnStateChanged;
             ApplyState(StateMachine.CurrentState);
         }
@@ -45,6 +57,12 @@ namespace DeskMate
 
         private void ApplyState(CharacterState state)
         {
+            if (live2DAdapter != null)
+            {
+                live2DAdapter.OnCharacterStateChanged(state);
+                return;
+            }
+
             if (modelController == null)
             {
                 return;

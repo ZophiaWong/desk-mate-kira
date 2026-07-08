@@ -209,6 +209,8 @@ namespace DeskMate
 
             var model = character.AddComponent<Live2DModelController>();
             character.AddComponent<Live2DMotionController>();
+            var live2DAdapter = character.AddComponent<Live2DCharacterAdapter>();
+            live2DAdapter.Initialize(model);
             var characterController = character.AddComponent<DeskMateCharacterController>();
             characterController.Initialize(characterStateMachine);
 

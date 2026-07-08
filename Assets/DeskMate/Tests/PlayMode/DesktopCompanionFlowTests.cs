@@ -41,7 +41,7 @@ namespace DeskMate.Tests
             Assert.AreEqual(CharacterState.FocusCountdown, stateMachine.CurrentState);
             Assert.AreEqual("开始吧，我坐好了。", bubble.CurrentText);
 
-            focus.Tick(0.05f);
+            focus.Tick(1f);
             yield return null;
 
             Assert.AreEqual(SoundManager.FocusEndEvent, sound.LastPlayedEventId);
@@ -64,6 +64,30 @@ namespace DeskMate.Tests
             Assert.IsNotNull(debugControls.GetComponent<RectTransform>());
             Assert.GreaterOrEqual(debugControls.GetComponentsInChildren<UnityEngine.UI.Button>(true).Length, 2);
             Assert.GreaterOrEqual(debugControls.GetComponentsInChildren<UnityEngine.UI.Toggle>(true).Length, 2);
+
+            Object.DestroyImmediate(root);
+        }
+
+        [UnityTest]
+        public IEnumerator DesktopCompanionAppCreatesLive2DBridgeAndPlaceholder()
+        {
+            var root = new GameObject("test-live2d-bridge-app");
+            root.AddComponent<DesktopCompanionApp>();
+
+            yield return null;
+
+            GameObject character = GameObject.Find("DeskMate Character");
+            Assert.IsNotNull(character);
+
+            var model = character.GetComponent<Live2DModelController>();
+            var adapter = character.GetComponent<Live2DCharacterAdapter>();
+            Assert.IsNotNull(model);
+            Assert.IsNotNull(adapter);
+            Assert.IsTrue(model.IsReady);
+            Assert.IsNotNull(model.VisualRoot);
+            Assert.AreEqual("Generated Live2D Placeholder", model.VisualRoot.name);
+            Assert.AreEqual("idle", model.CurrentMotion);
+            Assert.AreEqual("neutral", model.CurrentExpression);
 
             Object.DestroyImmediate(root);
         }

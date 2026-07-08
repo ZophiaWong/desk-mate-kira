@@ -6,6 +6,12 @@ namespace DeskMate
     public sealed class Live2DModelController : MonoBehaviour
     {
         private readonly Dictionary<string, float> parameters = new Dictionary<string, float>();
+        private readonly HashSet<string> warningKeys = new HashSet<string>();
+
+        [SerializeField] private Transform modelRoot;
+        [SerializeField] private Animator animator;
+        [SerializeField] private Animation legacyAnimation;
+        [SerializeField] private Live2DAssetRegistry assetRegistry;
 
         private SpriteRenderer placeholderRenderer;
         private Transform visualRoot;
@@ -13,18 +19,37 @@ namespace DeskMate
         private Vector3 baseScale = Vector3.one;
         private float pulseUntil;
 
-        public Transform VisualRoot => visualRoot;
+        public Transform VisualRoot
+        {
+            get
+            {
+                if (modelRoot != null)
+                {
+                    return modelRoot;
+                }
+
+                EnsurePlaceholder();
+                return visualRoot;
+            }
+        }
+
         public string CurrentMotion { get; private set; } = "idle";
         public string CurrentExpression { get; private set; } = "neutral";
+        public bool IsReady => VisualRoot != null;
 
         private void Awake()
         {
-            EnsurePlaceholder();
+            if (modelRoot == null)
+            {
+                EnsurePlaceholder();
+            }
+
+            ResolvePlaybackComponents();
         }
 
         private void Update()
         {
-            if (placeholderRenderer == null)
+            if (placeholderRenderer == null || visualRoot == null)
             {
                 return;
             }
@@ -37,10 +62,44 @@ namespace DeskMate
             visualRoot.localPosition = new Vector3(0f, bob, 0f);
         }
 
+        public void Configure(
+            Live2DAssetRegistry registry,
+            Transform newModelRoot = null,
+            Animator newAnimator = null,
+            Animation newLegacyAnimation = null)
+        {
+            assetRegistry = registry;
+            if (newModelRoot != null)
+            {
+                modelRoot = newModelRoot;
+            }
+
+            if (newAnimator != null)
+            {
+                animator = newAnimator;
+            }
+
+            if (newLegacyAnimation != null)
+            {
+                legacyAnimation = newLegacyAnimation;
+            }
+
+            ResolvePlaybackComponents();
+        }
+
         public void PlayMotion(string motionId)
         {
-            CurrentMotion = string.IsNullOrWhiteSpace(motionId) ? "idle" : motionId;
-            if (CurrentMotion == "clicked" || CurrentMotion == "dragging")
+            string requestedMotion = NormalizeKey(motionId, "idle");
+            string resolvedMotion = ResolveMotionKey(requestedMotion);
+            CurrentMotion = resolvedMotion;
+
+            AnimationClip clip = assetRegistry != null ? assetRegistry.GetMotion(resolvedMotion) : null;
+            if (clip != null)
+            {
+                PlayClip(resolvedMotion, clip);
+            }
+
+            if (resolvedMotion == "click" || resolvedMotion == "clicked" || resolvedMotion == "drag" || resolvedMotion == "dragging")
             {
                 pulseUntil = Time.time + 0.18f;
             }
@@ -48,8 +107,24 @@ namespace DeskMate
 
         public void SetExpression(string expressionId)
         {
-            CurrentExpression = string.IsNullOrWhiteSpace(expressionId) ? "neutral" : expressionId;
+            string requestedExpression = NormalizeKey(expressionId, "neutral");
+            string resolvedExpression = ResolveExpressionKey(requestedExpression);
+            CurrentExpression = resolvedExpression;
             targetColor = ResolveExpressionColor(CurrentExpression);
+        }
+
+        public void PlayExpression(string expressionKey)
+        {
+            SetExpression(expressionKey);
+        }
+
+        public void SetVisible(bool visible)
+        {
+            Transform root = VisualRoot;
+            if (root != null)
+            {
+                root.gameObject.SetActive(visible);
+            }
         }
 
         public void SetParameter(string parameterId, float value)
@@ -65,6 +140,87 @@ namespace DeskMate
             return !string.IsNullOrEmpty(parameterId) && parameters.TryGetValue(parameterId, out float value)
                 ? value
                 : 0f;
+        }
+
+        private string ResolveMotionKey(string requestedMotion)
+        {
+            if (assetRegistry == null)
+            {
+                return requestedMotion;
+            }
+
+            string resolvedMotion = assetRegistry.ResolveMotionKey(requestedMotion);
+            if (resolvedMotion != requestedMotion)
+            {
+                WarnOnce(
+                    $"missing-motion:{requestedMotion}",
+                    $"[Live2DModelController] Missing motion: {requestedMotion}. Falling back to {resolvedMotion}.");
+            }
+
+            return resolvedMotion;
+        }
+
+        private string ResolveExpressionKey(string requestedExpression)
+        {
+            if (assetRegistry == null)
+            {
+                return requestedExpression;
+            }
+
+            string resolvedExpression = assetRegistry.ResolveExpressionKey(requestedExpression);
+            if (resolvedExpression != requestedExpression)
+            {
+                WarnOnce(
+                    $"missing-expression:{requestedExpression}",
+                    $"[Live2DModelController] Missing expression: {requestedExpression}. Falling back to {resolvedExpression}.");
+            }
+
+            return resolvedExpression;
+        }
+
+        private void PlayClip(string motionKey, AnimationClip clip)
+        {
+            ResolvePlaybackComponents();
+            if (legacyAnimation != null)
+            {
+                if (legacyAnimation.GetClip(motionKey) == null)
+                {
+                    legacyAnimation.AddClip(clip, motionKey);
+                }
+
+                legacyAnimation.clip = clip;
+                legacyAnimation.Play(motionKey);
+                return;
+            }
+
+            if (animator != null)
+            {
+                WarnOnce(
+                    $"animator-noop:{motionKey}",
+                    $"[Live2DModelController] Animator playback is not configured for motion: {motionKey}.");
+            }
+        }
+
+        private void ResolvePlaybackComponents()
+        {
+            Transform searchRoot = modelRoot != null ? modelRoot : transform;
+            if (animator == null)
+            {
+                animator = searchRoot.GetComponentInChildren<Animator>(true);
+            }
+
+            if (legacyAnimation == null)
+            {
+                legacyAnimation = searchRoot.GetComponentInChildren<Animation>(true);
+            }
+        }
+
+        private void WarnOnce(string key, string message)
+        {
+            if (warningKeys.Add(key))
+            {
+                Debug.LogWarning(message, this);
+            }
         }
 
         private void EnsurePlaceholder()
@@ -88,6 +244,11 @@ namespace DeskMate
             var collider = visual.AddComponent<BoxCollider2D>();
             collider.size = new Vector2(0.92f, 0.96f);
             collider.offset = new Vector2(0f, 0.02f);
+        }
+
+        private static string NormalizeKey(string key, string fallback)
+        {
+            return string.IsNullOrWhiteSpace(key) ? fallback : key.Trim().ToLowerInvariant();
         }
 
         private static Sprite CreatePlaceholderSprite()
@@ -143,8 +304,10 @@ namespace DeskMate
             switch (expressionId)
             {
                 case "hovered":
+                case "happy":
                     return new Color(0.88f, 0.95f, 1f, 1f);
                 case "clicked":
+                case "surprised":
                     return new Color(1f, 0.88f, 0.9f, 1f);
                 case "focus":
                     return new Color(0.82f, 0.96f, 0.9f, 1f);
