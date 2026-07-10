@@ -1,4 +1,6 @@
 using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.Animations;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -122,6 +124,38 @@ namespace DeskMate.Tests
             Object.DestroyImmediate(idleClip);
             Object.DestroyImmediate(registry);
             Object.DestroyImmediate(root);
+        }
+
+        [Test]
+        public void AnimatorPlaybackUsesSemanticMotionStateWhenControllerIsConfigured()
+        {
+            const string controllerPath = "Assets/DeskMate/Tests/EditMode/TempAnimatorPlayback.controller";
+
+            AssetDatabase.DeleteAsset(controllerPath);
+
+            var root = new GameObject("animator-playback-test");
+            var controller = root.AddComponent<Live2DModelController>();
+            var animator = root.AddComponent<Animator>();
+            var registry = ScriptableObject.CreateInstance<Live2DAssetRegistry>();
+            var idleClip = new AnimationClip();
+            registry.SetMotion("idle", idleClip);
+
+            AnimatorController animatorController = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
+            AnimatorState idleState = animatorController.layers[0].stateMachine.AddState("idle");
+            idleState.motion = idleClip;
+            animatorController.layers[0].stateMachine.defaultState = idleState;
+            animator.runtimeAnimatorController = animatorController;
+
+            controller.Configure(registry, root.transform, animator, null);
+            controller.PlayMotion("idle");
+
+            Assert.AreEqual("idle", controller.CurrentMotion);
+            LogAssert.NoUnexpectedReceived();
+
+            Object.DestroyImmediate(idleClip);
+            Object.DestroyImmediate(registry);
+            Object.DestroyImmediate(root);
+            AssetDatabase.DeleteAsset(controllerPath);
         }
     }
 }

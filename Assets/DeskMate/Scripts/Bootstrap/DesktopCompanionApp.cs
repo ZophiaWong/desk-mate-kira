@@ -23,6 +23,7 @@ namespace DeskMate
         private Text debugStateText;
         private Toggle autoHitTestToggle;
         private Toggle alwaysOnTopToggle;
+        [SerializeField] private Live2DCharacterConfig characterConfigOverride;
         private bool suppressDebugControlEvents;
 
         private bool started;
@@ -61,6 +62,17 @@ namespace DeskMate
 
         public void Initialize()
         {
+            Initialize(ResolveCharacterConfig());
+        }
+
+        public void Initialize(Live2DCharacterConfig characterConfig)
+        {
+            characterConfigOverride = characterConfig;
+            if (!isActiveAndEnabled)
+            {
+                return;
+            }
+
             if (started)
             {
                 return;
@@ -80,7 +92,7 @@ namespace DeskMate
             activityClassifier = new ActivityClassifier();
             focusSessionEngine = new FocusSessionEngine();
 
-            CreateCharacter();
+            CreateCharacter(characterConfig);
             CreateUi();
             WireFocusFlow();
 
@@ -92,6 +104,13 @@ namespace DeskMate
             countdownView.SetVisible(false);
 
             started = true;
+        }
+
+        private Live2DCharacterConfig ResolveCharacterConfig()
+        {
+            return characterConfigOverride != null
+                ? characterConfigOverride
+                : Resources.Load<Live2DCharacterConfig>(Live2DCharacterConfig.ResourcesPath);
         }
 
         public void StartFocusSession(float durationSeconds)
@@ -200,7 +219,7 @@ namespace DeskMate
             camera.transform.position = new Vector3(0f, 0f, -10f);
         }
 
-        private void CreateCharacter()
+        private void CreateCharacter(Live2DCharacterConfig characterConfig)
         {
             var character = new GameObject("DeskMate Character");
             character.transform.SetParent(transform, false);
@@ -208,6 +227,7 @@ namespace DeskMate
             characterTransform = character.transform;
 
             var model = character.AddComponent<Live2DModelController>();
+            ConfigureRealModel(characterConfig, character.transform, model);
             character.AddComponent<Live2DMotionController>();
             var live2DAdapter = character.AddComponent<Live2DCharacterAdapter>();
             live2DAdapter.Initialize(model);
@@ -216,6 +236,39 @@ namespace DeskMate
 
             var interaction = model.VisualRoot.gameObject.AddComponent<CharacterInteractionController>();
             interaction.Initialize(this);
+        }
+
+        private static void ConfigureRealModel(Live2DCharacterConfig characterConfig, Transform character, Live2DModelController model)
+        {
+            if (characterConfig == null ||
+                !characterConfig.UseRealModel ||
+                characterConfig.ModelPrefab == null ||
+                characterConfig.AssetRegistry == null)
+            {
+                return;
+            }
+
+            GameObject modelInstance = Instantiate(characterConfig.ModelPrefab, character);
+            modelInstance.name = characterConfig.ModelPrefab.name;
+            modelInstance.transform.localPosition = characterConfig.LocalPosition;
+            modelInstance.transform.localScale = characterConfig.LocalScale;
+
+            Animator modelAnimator = modelInstance.GetComponentInChildren<Animator>(true);
+            if (modelAnimator != null &&
+                modelAnimator.runtimeAnimatorController == null &&
+                characterConfig.AnimatorController != null)
+            {
+                modelAnimator.runtimeAnimatorController = characterConfig.AnimatorController;
+            }
+
+            Animation legacyAnimation = modelInstance.GetComponentInChildren<Animation>(true);
+            model.Configure(characterConfig.AssetRegistry, modelInstance.transform, modelAnimator, legacyAnimation);
+
+            if (characterConfig.AddDebugTester && character.GetComponent<Live2DDebugTester>() == null)
+            {
+                var debugTester = character.gameObject.AddComponent<Live2DDebugTester>();
+                debugTester.Initialize(model);
+            }
         }
 
         private void CreateUi()

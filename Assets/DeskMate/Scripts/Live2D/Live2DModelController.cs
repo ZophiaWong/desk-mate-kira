@@ -72,6 +72,7 @@ namespace DeskMate
             if (newModelRoot != null)
             {
                 modelRoot = newModelRoot;
+                RemovePlaceholder();
             }
 
             if (newAnimator != null)
@@ -195,9 +196,15 @@ namespace DeskMate
 
             if (animator != null)
             {
+                if (animator.runtimeAnimatorController != null)
+                {
+                    animator.Play(motionKey, 0, 0f);
+                    return;
+                }
+
                 WarnOnce(
-                    $"animator-noop:{motionKey}",
-                    $"[Live2DModelController] Animator playback is not configured for motion: {motionKey}.");
+                    $"animator-no-controller:{motionKey}",
+                    $"[Live2DModelController] Animator has no controller for motion: {motionKey}.");
             }
         }
 
@@ -244,6 +251,36 @@ namespace DeskMate
             var collider = visual.AddComponent<BoxCollider2D>();
             collider.size = new Vector2(0.92f, 0.96f);
             collider.offset = new Vector2(0f, 0.02f);
+        }
+
+        private void RemovePlaceholder()
+        {
+            if (placeholderRenderer == null)
+            {
+                if (visualRoot != null && visualRoot != modelRoot)
+                {
+                    visualRoot = null;
+                }
+
+                return;
+            }
+
+            GameObject placeholder = placeholderRenderer.gameObject;
+            placeholderRenderer = null;
+            if (visualRoot == placeholder.transform)
+            {
+                visualRoot = null;
+            }
+
+            placeholder.SetActive(false);
+            if (Application.isPlaying)
+            {
+                Destroy(placeholder);
+            }
+            else
+            {
+                DestroyImmediate(placeholder);
+            }
         }
 
         private static string NormalizeKey(string key, string fallback)

@@ -92,6 +92,12 @@ namespace DeskMate
             mapping.asset = asset;
         }
 
+        public void ClearMappings()
+        {
+            motionMappings.Clear();
+            expressionMappings.Clear();
+        }
+
         private MotionMapping FindMotion(string normalizedKey)
         {
             MotionMapping mapping = FindMotionIncludingNull(normalizedKey);

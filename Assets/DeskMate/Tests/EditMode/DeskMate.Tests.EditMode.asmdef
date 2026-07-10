@@ -2,7 +2,8 @@
   "name": "DeskMate.Tests.EditMode",
   "rootNamespace": "DeskMate.Tests",
   "references": [
-    "DeskMate.Runtime"
+    "DeskMate.Runtime",
+    "DeskMate.Editor"
   ],
   "includePlatforms": [
     "Editor"

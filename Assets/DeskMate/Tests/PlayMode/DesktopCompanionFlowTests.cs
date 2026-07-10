@@ -69,7 +69,7 @@ namespace DeskMate.Tests
         }
 
         [UnityTest]
-        public IEnumerator DesktopCompanionAppCreatesLive2DBridgeAndPlaceholder()
+        public IEnumerator DesktopCompanionAppCreatesLive2DBridgeAndConfiguredEpsilonModel()
         {
             var root = new GameObject("test-live2d-bridge-app");
             root.AddComponent<DesktopCompanionApp>();
@@ -85,9 +85,57 @@ namespace DeskMate.Tests
             Assert.IsNotNull(adapter);
             Assert.IsTrue(model.IsReady);
             Assert.IsNotNull(model.VisualRoot);
-            Assert.AreEqual("Generated Live2D Placeholder", model.VisualRoot.name);
+            Assert.That(model.VisualRoot.name, Does.Contain("Epsilon_free"));
             Assert.AreEqual("idle", model.CurrentMotion);
             Assert.AreEqual("neutral", model.CurrentExpression);
+
+            Object.DestroyImmediate(root);
+        }
+
+        [UnityTest]
+        public IEnumerator DesktopCompanionAppUsesPlaceholderWhenConfigIsDisabled()
+        {
+            var disabledConfig = ScriptableObject.CreateInstance<Live2DCharacterConfig>();
+            disabledConfig.Configure(false, null, null, Vector3.zero, Vector3.one, false, null);
+
+            var root = new GameObject("test-disabled-live2d-config-app");
+            root.SetActive(false);
+            var app = root.AddComponent<DesktopCompanionApp>();
+            app.Initialize(disabledConfig);
+            root.SetActive(true);
+
+            yield return null;
+
+            GameObject character = GameObject.Find("DeskMate Character");
+            Assert.IsNotNull(character);
+
+            var model = character.GetComponent<Live2DModelController>();
+            Assert.IsNotNull(model);
+            Assert.IsTrue(model.IsReady);
+            Assert.AreEqual("Generated Live2D Placeholder", model.VisualRoot.name);
+
+            Object.DestroyImmediate(disabledConfig);
+            Object.DestroyImmediate(root);
+        }
+
+        [UnityTest]
+        public IEnumerator DesktopCompanionAppClickActivityPlaysClickMotionWithoutCrash()
+        {
+            var root = new GameObject("test-live2d-click-app");
+            var app = root.AddComponent<DesktopCompanionApp>();
+
+            yield return null;
+
+            GameObject character = GameObject.Find("DeskMate Character");
+            Assert.IsNotNull(character);
+
+            var model = character.GetComponent<Live2DModelController>();
+            Assert.IsNotNull(model);
+
+            Assert.DoesNotThrow(() => app.HandleActivity(ActivityEventType.MouseClick));
+            yield return null;
+
+            Assert.AreEqual("click", model.CurrentMotion);
 
             Object.DestroyImmediate(root);
         }

@@ -12,5 +12,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 858aec931373459dbcb61788515155f8, type: 3}
   m_Name: KiraLive2DAssetRegistry
   m_EditorClassIdentifier: 
-  motionMappings: []
-  expressionMappings: []
+  motionMappings:
+  - key: idle
+    clip: {fileID: 7400000, guid: 3f838a4fd79093a4ab22d87486b9c023, type: 2}
+  - key: hover
+    clip: {fileID: 7400000, guid: 9b0dc1fa43f0f8f45948530fc322e988, type: 2}
+  - key: click
+    clip: {fileID: 7400000, guid: 13678fb28d4efa34c9f16d330a348067, type: 2}
+  - key: drag
+    clip: {fileID: 7400000, guid: ddd99856c15dc4a42893c2f69d17b7cc, type: 2}
+  - key: typing
+    clip: {fileID: 7400000, guid: ace501001d7a0d74cb8acca96cc489c7, type: 2}
+  - key: focus_start
+    clip: {fileID: 7400000, guid: c911da63410e93445b3a65d9dc82ba0d, type: 2}
+  - key: focus_end
+    clip: {fileID: 7400000, guid: 20f92d212b22e7641983321c352041a0, type: 2}
+  expressionMappings:
+  - key: neutral
+    asset: {fileID: 11400000, guid: 6d212bece434dbf40bd365426484d7fc, type: 2}
+  - key: happy
+    asset: {fileID: 11400000, guid: b1ba1bf8c876e6e4b844a649921eec40, type: 2}
+  - key: surprised
+    asset: {fileID: 11400000, guid: 881148a7c37addd47acc15d197c24777, type: 2}
+  - key: focus
+    asset: {fileID: 11400000, guid: 6d212bece434dbf40bd365426484d7fc, type: 2}
+  - key: complete
+    asset: {fileID: 11400000, guid: b1ba1bf8c876e6e4b844a649921eec40, type: 2}
