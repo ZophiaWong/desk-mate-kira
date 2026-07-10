@@ -23,6 +23,22 @@ namespace DeskMate.Tests
         }
 
         [Test]
+        public void WatchingMouseStateMapsToHoverMotionAndHappyExpression()
+        {
+            var root = new GameObject("adapter-watching-mouse-test");
+            var controller = root.AddComponent<Live2DModelController>();
+            var adapter = root.AddComponent<Live2DCharacterAdapter>();
+            adapter.Initialize(controller);
+
+            adapter.OnCharacterStateChanged(CharacterState.WatchingMouse);
+
+            Assert.AreEqual("hover", controller.CurrentMotion);
+            Assert.AreEqual("happy", controller.CurrentExpression);
+
+            Object.DestroyImmediate(root);
+        }
+
+        [Test]
         public void ClickedStateMapsToClickMotionAndSurprisedExpression()
         {
             var root = new GameObject("adapter-click-test");

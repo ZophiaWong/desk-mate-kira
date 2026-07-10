@@ -125,16 +125,28 @@ namespace DeskMate.EditorTools
             }
 
             AnimatorStateMachine stateMachine = controller.layers[0].stateMachine;
+            var expectedKeys = new HashSet<string>(MotionMappings.Select(mapping => mapping.Key));
             foreach (ChildAnimatorState childState in stateMachine.states.ToArray())
             {
-                stateMachine.RemoveState(childState.state);
+                if (!expectedKeys.Contains(childState.state.name))
+                {
+                    stateMachine.RemoveState(childState.state);
+                }
             }
 
             AnimatorState idleState = null;
-            foreach (SemanticAssetPath mapping in MotionMappings)
+            for (int i = 0; i < MotionMappings.Length; i++)
             {
-                AnimatorState state = stateMachine.AddState(mapping.Key);
+                SemanticAssetPath mapping = MotionMappings[i];
+                AnimatorState state = FindState(stateMachine, mapping.Key);
+                if (state == null)
+                {
+                    state = stateMachine.AddState(mapping.Key);
+                }
+
                 state.motion = motionClips[mapping.Key];
+                SetStatePosition(stateMachine, state, new Vector3(200f + (i * 35f), i * 65f, 0f));
+
                 if (mapping.Key == "idle")
                 {
                     idleState = state;
@@ -148,6 +160,33 @@ namespace DeskMate.EditorTools
 
             EditorUtility.SetDirty(controller);
             return controller;
+        }
+
+        private static AnimatorState FindState(AnimatorStateMachine stateMachine, string stateName)
+        {
+            foreach (ChildAnimatorState childState in stateMachine.states)
+            {
+                if (childState.state.name == stateName)
+                {
+                    return childState.state;
+                }
+            }
+
+            return null;
+        }
+
+        private static void SetStatePosition(AnimatorStateMachine stateMachine, AnimatorState state, Vector3 position)
+        {
+            ChildAnimatorState[] childStates = stateMachine.states;
+            for (int i = 0; i < childStates.Length; i++)
+            {
+                if (childStates[i].state == state)
+                {
+                    childStates[i].position = position;
+                    stateMachine.states = childStates;
+                    return;
+                }
+            }
         }
 
         private static T LoadOrCreateAsset<T>(string path) where T : ScriptableObject

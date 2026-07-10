@@ -234,8 +234,7 @@ namespace DeskMate
             var characterController = character.AddComponent<DeskMateCharacterController>();
             characterController.Initialize(characterStateMachine);
 
-            var interaction = model.VisualRoot.gameObject.AddComponent<CharacterInteractionController>();
-            interaction.Initialize(this);
+            AttachInteractionController(model.VisualRoot, this);
         }
 
         private static void ConfigureRealModel(Live2DCharacterConfig characterConfig, Transform character, Live2DModelController model)
@@ -268,6 +267,113 @@ namespace DeskMate
             {
                 var debugTester = character.gameObject.AddComponent<Live2DDebugTester>();
                 debugTester.Initialize(model);
+            }
+        }
+
+        private static void AttachInteractionController(Transform visualRoot, DesktopCompanionApp app)
+        {
+            if (visualRoot == null)
+            {
+                return;
+            }
+
+            GameObject interactionObject = ResolveInteractionObject(visualRoot);
+            var interaction = interactionObject.GetComponent<CharacterInteractionController>();
+            if (interaction == null)
+            {
+                interaction = interactionObject.AddComponent<CharacterInteractionController>();
+            }
+
+            interaction.Initialize(app);
+        }
+
+        private static GameObject ResolveInteractionObject(Transform visualRoot)
+        {
+            if (visualRoot.GetComponent<Collider2D>() != null)
+            {
+                return visualRoot.gameObject;
+            }
+
+            Transform existingHitbox = visualRoot.Find("Interaction Hitbox");
+            if (existingHitbox != null)
+            {
+                if (existingHitbox.GetComponent<Collider2D>() == null)
+                {
+                    var collider = existingHitbox.gameObject.AddComponent<BoxCollider2D>();
+                    ConfigureInteractionCollider(collider, visualRoot);
+                }
+
+                return existingHitbox.gameObject;
+            }
+
+            var hitbox = new GameObject("Interaction Hitbox");
+            hitbox.transform.SetParent(visualRoot, false);
+            var hitboxCollider = hitbox.AddComponent<BoxCollider2D>();
+            ConfigureInteractionCollider(hitboxCollider, visualRoot);
+            return hitbox;
+        }
+
+        private static void ConfigureInteractionCollider(BoxCollider2D collider, Transform visualRoot)
+        {
+            if (TryCalculateLocalRendererBounds(visualRoot, out Bounds bounds))
+            {
+                collider.offset = new Vector2(bounds.center.x, bounds.center.y);
+                collider.size = new Vector2(
+                    Mathf.Max(bounds.size.x, 0.8f),
+                    Mathf.Max(bounds.size.y, 1.2f));
+                return;
+            }
+
+            collider.offset = new Vector2(0f, 1.35f);
+            collider.size = new Vector2(2.2f, 3.4f);
+        }
+
+        private static bool TryCalculateLocalRendererBounds(Transform root, out Bounds localBounds)
+        {
+            Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
+            localBounds = new Bounds(Vector3.zero, Vector3.zero);
+            bool hasBounds = false;
+
+            foreach (Renderer renderer in renderers)
+            {
+                if (renderer == null || renderer.bounds.size == Vector3.zero)
+                {
+                    continue;
+                }
+
+                EncapsulateWorldBounds(root, renderer.bounds, ref localBounds, ref hasBounds);
+            }
+
+            return hasBounds;
+        }
+
+        private static void EncapsulateWorldBounds(Transform root, Bounds worldBounds, ref Bounds localBounds, ref bool hasBounds)
+        {
+            Vector3 min = worldBounds.min;
+            Vector3 max = worldBounds.max;
+            Vector3[] corners =
+            {
+                new Vector3(min.x, min.y, min.z),
+                new Vector3(min.x, min.y, max.z),
+                new Vector3(min.x, max.y, min.z),
+                new Vector3(min.x, max.y, max.z),
+                new Vector3(max.x, min.y, min.z),
+                new Vector3(max.x, min.y, max.z),
+                new Vector3(max.x, max.y, min.z),
+                new Vector3(max.x, max.y, max.z)
+            };
+
+            foreach (Vector3 corner in corners)
+            {
+                Vector3 localCorner = root.InverseTransformPoint(corner);
+                if (!hasBounds)
+                {
+                    localBounds = new Bounds(localCorner, Vector3.zero);
+                    hasBounds = true;
+                    continue;
+                }
+
+                localBounds.Encapsulate(localCorner);
             }
         }
 

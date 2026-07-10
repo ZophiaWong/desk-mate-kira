@@ -93,6 +93,30 @@ namespace DeskMate.Tests
         }
 
         [UnityTest]
+        public IEnumerator DesktopCompanionAppCreatesMouseInteractionColliderForConfiguredModel()
+        {
+            var root = new GameObject("test-live2d-interaction-app");
+            root.AddComponent<DesktopCompanionApp>();
+
+            yield return null;
+
+            GameObject character = GameObject.Find("DeskMate Character");
+            Assert.IsNotNull(character);
+
+            var model = character.GetComponent<Live2DModelController>();
+            Assert.IsNotNull(model);
+
+            var interaction = Object.FindAnyObjectByType<CharacterInteractionController>();
+            Assert.IsNotNull(interaction);
+            Assert.IsTrue(interaction.transform.IsChildOf(model.VisualRoot));
+            Assert.IsNotNull(
+                interaction.GetComponent<Collider2D>(),
+                "Unity mouse events require a Collider2D on the same object as CharacterInteractionController.");
+
+            Object.DestroyImmediate(root);
+        }
+
+        [UnityTest]
         public IEnumerator DesktopCompanionAppUsesPlaceholderWhenConfigIsDisabled()
         {
             var disabledConfig = ScriptableObject.CreateInstance<Live2DCharacterConfig>();

@@ -48,6 +48,20 @@ namespace DeskMate.Tests
         }
 
         [Test]
+        public void ConfigureKiraFromEpsilonFreePreservesGeneratedAnimatorStateIds()
+        {
+            KiraLive2DConfigurator.ConfigureKiraFromEpsilonFree();
+            AnimatorController beforeController = AssetDatabase.LoadAssetAtPath<AnimatorController>(KiraLive2DConfigurator.AnimatorControllerPath);
+            string[] beforeStateIds = GetStateGlobalIds(beforeController);
+
+            KiraLive2DConfigurator.ConfigureKiraFromEpsilonFree();
+            AnimatorController afterController = AssetDatabase.LoadAssetAtPath<AnimatorController>(KiraLive2DConfigurator.AnimatorControllerPath);
+            string[] afterStateIds = GetStateGlobalIds(afterController);
+
+            CollectionAssert.AreEqual(beforeStateIds, afterStateIds);
+        }
+
+        [Test]
         public void EpsilonFreeSourceAssetsArePresent()
         {
             Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<GameObject>(KiraLive2DConfigurator.EpsilonPrefabPath));
@@ -61,6 +75,14 @@ namespace DeskMate.Tests
             {
                 Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Object>(path), path);
             }
+        }
+
+        private static string[] GetStateGlobalIds(AnimatorController controller)
+        {
+            return controller.layers[0].stateMachine.states
+                .OrderBy(child => child.state.name)
+                .Select(child => GlobalObjectId.GetGlobalObjectIdSlow(child.state).ToString())
+                .ToArray();
         }
     }
 }

@@ -31,6 +31,7 @@ namespace DeskMate
             switch (state)
             {
                 case CharacterState.Hovered:
+                case CharacterState.WatchingMouse:
                     PlayHover();
                     break;
                 case CharacterState.Clicked:
