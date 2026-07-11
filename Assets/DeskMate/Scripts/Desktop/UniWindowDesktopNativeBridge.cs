@@ -48,6 +48,13 @@ namespace DeskMate
             controller.isHitTestEnabled = enabled && mode != DesktopHitTestMode.None;
         }
 
+        public void SetFitToMonitor(bool enabled, int monitorIndex)
+        {
+            UniWindowController controller = GetController();
+            controller.monitorToFit = Mathf.Max(0, monitorIndex);
+            controller.shouldFitMonitor = enabled;
+        }
+
         public void StartDrag()
         {
             fallbackBridge.StartDrag();

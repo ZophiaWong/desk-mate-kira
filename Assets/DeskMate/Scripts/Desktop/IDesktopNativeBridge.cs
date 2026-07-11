@@ -6,6 +6,7 @@ namespace DeskMate
         void SetAlwaysOnTop(bool enabled);
         void SetClickThrough(bool enabled);
         void SetAutomaticHitTest(bool enabled, DesktopHitTestMode mode);
+        void SetFitToMonitor(bool enabled, int monitorIndex);
         void StartDrag();
         void EndDrag();
         DesktopInputStats GetInputStats();

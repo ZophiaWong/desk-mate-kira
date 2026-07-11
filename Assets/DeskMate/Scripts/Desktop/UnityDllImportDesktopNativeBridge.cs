@@ -148,6 +148,10 @@ namespace DeskMate
             SetClickThrough(false);
         }
 
+        public void SetFitToMonitor(bool enabled, int monitorIndex)
+        {
+        }
+
         public void StartDrag()
         {
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR

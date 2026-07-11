@@ -18,6 +18,7 @@ namespace DeskMate
         private ActivityClassifier activityClassifier;
         private FocusSessionEngine focusSessionEngine;
         private Transform characterTransform;
+        private Transform characterVisualRoot;
         private Camera companionCamera;
         private CharacterHitArea characterHitArea;
         private DesktopInteractionController interactionController;
@@ -102,6 +103,7 @@ namespace DeskMate
             WireFocusFlow();
 
             desktopBridge.SetTransparentWindow(true);
+            desktopBridge.SetFitToMonitor(true, 0);
             desktopBridge.SetAlwaysOnTop(settings.alwaysOnTop);
             desktopBridge.SetClickThrough(settings.clickThroughEnabled);
             desktopBridge.SetAutomaticHitTest(settings.automaticHitTestEnabled, settings.GetDesktopHitTestMode());
@@ -238,7 +240,8 @@ namespace DeskMate
             var characterController = character.AddComponent<DeskMateCharacterController>();
             characterController.Initialize(characterStateMachine);
 
-            AttachDesktopInteractionController(model.VisualRoot);
+            characterVisualRoot = model.VisualRoot;
+            AttachDesktopInteractionController(characterVisualRoot);
         }
 
         private static void ConfigureRealModel(Live2DCharacterConfig characterConfig, Transform character, Live2DModelController model)
@@ -289,7 +292,7 @@ namespace DeskMate
 
             interactionController.Initialize(
                 characterHitArea,
-                characterTransform,
+                visualRoot,
                 companionCamera,
                 behaviorEngine,
                 bubbleTextManager,
@@ -330,6 +333,11 @@ namespace DeskMate
                 new Color(0.16f, 0.12f, 0.2f, 1f));
 
             bubbleTextManager.Initialize(bubbleTextView);
+            if (characterVisualRoot != null)
+            {
+                bubbleTextView.SetFollowTarget(characterVisualRoot, companionCamera, new Vector2(0f, 120f));
+            }
+
             CreateDebugControls(canvasObject.transform);
         }
 

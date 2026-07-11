@@ -9,6 +9,8 @@ namespace DeskMate
         private bool alwaysOnTop;
         private bool transparent;
         private bool automaticHitTest;
+        private bool fitToMonitor;
+        private int monitorToFit;
         private DesktopHitTestMode hitTestMode = DesktopHitTestMode.Opacity;
 
         public void SetTransparentWindow(bool enabled)
@@ -32,6 +34,12 @@ namespace DeskMate
             hitTestMode = mode;
         }
 
+        public void SetFitToMonitor(bool enabled, int monitorIndex)
+        {
+            fitToMonitor = enabled;
+            monitorToFit = Mathf.Max(0, monitorIndex);
+        }
+
         public void StartDrag()
         {
         }
@@ -53,7 +61,7 @@ namespace DeskMate
 
         public override string ToString()
         {
-            return $"StubDesktopNativeBridge(transparent={transparent}, alwaysOnTop={alwaysOnTop}, clickThrough={clickThrough}, automaticHitTest={automaticHitTest}, hitTestMode={hitTestMode})";
+            return $"StubDesktopNativeBridge(transparent={transparent}, alwaysOnTop={alwaysOnTop}, clickThrough={clickThrough}, automaticHitTest={automaticHitTest}, hitTestMode={hitTestMode}, fitToMonitor={fitToMonitor}, monitorToFit={monitorToFit})";
         }
     }
 }

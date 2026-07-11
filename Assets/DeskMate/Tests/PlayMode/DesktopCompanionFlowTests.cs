@@ -156,6 +156,73 @@ namespace DeskMate.Tests
         }
 
         [UnityTest]
+        public IEnumerator DesktopInteractionControllerDragMovesConfiguredModelVisualRoot()
+        {
+            var root = new GameObject("test-live2d-drag-visual-root-app");
+            root.AddComponent<DesktopCompanionApp>();
+
+            yield return null;
+
+            GameObject character = GameObject.Find("DeskMate Character");
+            Assert.IsNotNull(character);
+
+            var model = character.GetComponent<Live2DModelController>();
+            var interaction = Object.FindAnyObjectByType<DesktopInteractionController>();
+            var hitArea = Object.FindAnyObjectByType<CharacterHitArea>();
+            Camera camera = Camera.main;
+            Assert.IsNotNull(model);
+            Assert.IsNotNull(model.VisualRoot);
+            Assert.IsNotNull(interaction);
+            Assert.IsNotNull(hitArea);
+            Assert.IsNotNull(camera);
+
+            Vector3 initialVisualLocalPosition = model.VisualRoot.localPosition;
+            Vector3 initialHitAreaWorldPosition = hitArea.transform.position;
+            Vector2 center = camera.WorldToScreenPoint(hitArea.transform.position);
+            Vector2 dragTarget = center + new Vector2(64f, 0f);
+
+            interaction.ProcessPointer(center, true, true, false, Time.unscaledTime);
+            interaction.ProcessPointer(dragTarget, false, true, false, Time.unscaledTime + 0.1f);
+
+            Assert.Greater(model.VisualRoot.localPosition.x, initialVisualLocalPosition.x);
+            Assert.Greater(hitArea.transform.position.x, initialHitAreaWorldPosition.x);
+
+            Object.DestroyImmediate(root);
+        }
+
+        [UnityTest]
+        public IEnumerator BubbleTextFollowsConfiguredModelVisualRoot()
+        {
+            var root = new GameObject("test-live2d-bubble-follow-app");
+            var app = root.AddComponent<DesktopCompanionApp>();
+
+            yield return null;
+
+            GameObject character = GameObject.Find("DeskMate Character");
+            var bubbleView = root.GetComponentInChildren<BubbleTextView>(true);
+            Assert.IsNotNull(character);
+            Assert.IsNotNull(bubbleView);
+
+            var model = character.GetComponent<Live2DModelController>();
+            var bubbleRect = bubbleView.GetComponent<RectTransform>();
+            Assert.IsNotNull(model);
+            Assert.IsNotNull(model.VisualRoot);
+            Assert.IsNotNull(bubbleRect);
+
+            app.HandleActivity(ActivityEventType.MouseHover);
+            yield return null;
+
+            Vector3 initialBubblePosition = bubbleRect.position;
+            model.VisualRoot.localPosition += new Vector3(1f, 0f, 0f);
+
+            yield return null;
+
+            Assert.Greater(bubbleRect.position.x, initialBubblePosition.x);
+
+            Object.DestroyImmediate(root);
+        }
+
+        [UnityTest]
         public IEnumerator DesktopCompanionAppUsesPlaceholderWhenConfigIsDisabled()
         {
             var disabledConfig = ScriptableObject.CreateInstance<Live2DCharacterConfig>();
