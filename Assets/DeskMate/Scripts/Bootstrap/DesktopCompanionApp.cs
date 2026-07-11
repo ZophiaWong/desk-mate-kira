@@ -19,8 +19,11 @@ namespace DeskMate
         private FocusSessionEngine focusSessionEngine;
         private Transform characterTransform;
         private Camera companionCamera;
+        private CharacterHitArea characterHitArea;
+        private DesktopInteractionController interactionController;
         private Text debugHitTestText;
         private Text debugStateText;
+        private Text debugInteractionText;
         private Toggle autoHitTestToggle;
         private Toggle alwaysOnTopToggle;
         [SerializeField] private Live2DCharacterConfig characterConfigOverride;
@@ -88,9 +91,11 @@ namespace DeskMate
 
             companionCamera = EnsureCamera();
             characterStateMachine = new CharacterStateMachine();
-            behaviorEngine = new BehaviorEngine(characterStateMachine);
             activityClassifier = new ActivityClassifier();
             focusSessionEngine = new FocusSessionEngine();
+            behaviorEngine = new BehaviorEngine(
+                characterStateMachine,
+                () => focusSessionEngine != null && focusSessionEngine.State == FocusSessionState.Running);
 
             CreateCharacter(characterConfig);
             CreateUi();
@@ -132,10 +137,9 @@ namespace DeskMate
                     break;
                 case ActivityEventType.DragStart:
                     ShowBubble("drag_start");
-                    desktopBridge.StartDrag();
                     break;
                 case ActivityEventType.DragEnd:
-                    desktopBridge.EndDrag();
+                    ShowBubble("drag_end");
                     break;
             }
         }
@@ -234,7 +238,7 @@ namespace DeskMate
             var characterController = character.AddComponent<DeskMateCharacterController>();
             characterController.Initialize(characterStateMachine);
 
-            AttachInteractionController(model.VisualRoot, this);
+            AttachDesktopInteractionController(model.VisualRoot);
         }
 
         private static void ConfigureRealModel(Live2DCharacterConfig characterConfig, Transform character, Live2DModelController model)
@@ -270,111 +274,26 @@ namespace DeskMate
             }
         }
 
-        private static void AttachInteractionController(Transform visualRoot, DesktopCompanionApp app)
+        private void AttachDesktopInteractionController(Transform visualRoot)
         {
             if (visualRoot == null)
             {
                 return;
             }
 
-            GameObject interactionObject = ResolveInteractionObject(visualRoot);
-            var interaction = interactionObject.GetComponent<CharacterInteractionController>();
-            if (interaction == null)
+            characterHitArea = CharacterHitArea.AttachToVisualRoot(visualRoot, companionCamera);
+            if (interactionController == null)
             {
-                interaction = interactionObject.AddComponent<CharacterInteractionController>();
+                interactionController = gameObject.AddComponent<DesktopInteractionController>();
             }
 
-            interaction.Initialize(app);
-        }
-
-        private static GameObject ResolveInteractionObject(Transform visualRoot)
-        {
-            if (visualRoot.GetComponent<Collider2D>() != null)
-            {
-                return visualRoot.gameObject;
-            }
-
-            Transform existingHitbox = visualRoot.Find("Interaction Hitbox");
-            if (existingHitbox != null)
-            {
-                if (existingHitbox.GetComponent<Collider2D>() == null)
-                {
-                    var collider = existingHitbox.gameObject.AddComponent<BoxCollider2D>();
-                    ConfigureInteractionCollider(collider, visualRoot);
-                }
-
-                return existingHitbox.gameObject;
-            }
-
-            var hitbox = new GameObject("Interaction Hitbox");
-            hitbox.transform.SetParent(visualRoot, false);
-            var hitboxCollider = hitbox.AddComponent<BoxCollider2D>();
-            ConfigureInteractionCollider(hitboxCollider, visualRoot);
-            return hitbox;
-        }
-
-        private static void ConfigureInteractionCollider(BoxCollider2D collider, Transform visualRoot)
-        {
-            if (TryCalculateLocalRendererBounds(visualRoot, out Bounds bounds))
-            {
-                collider.offset = new Vector2(bounds.center.x, bounds.center.y);
-                collider.size = new Vector2(
-                    Mathf.Max(bounds.size.x, 0.8f),
-                    Mathf.Max(bounds.size.y, 1.2f));
-                return;
-            }
-
-            collider.offset = new Vector2(0f, 1.35f);
-            collider.size = new Vector2(2.2f, 3.4f);
-        }
-
-        private static bool TryCalculateLocalRendererBounds(Transform root, out Bounds localBounds)
-        {
-            Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
-            localBounds = new Bounds(Vector3.zero, Vector3.zero);
-            bool hasBounds = false;
-
-            foreach (Renderer renderer in renderers)
-            {
-                if (renderer == null || renderer.bounds.size == Vector3.zero)
-                {
-                    continue;
-                }
-
-                EncapsulateWorldBounds(root, renderer.bounds, ref localBounds, ref hasBounds);
-            }
-
-            return hasBounds;
-        }
-
-        private static void EncapsulateWorldBounds(Transform root, Bounds worldBounds, ref Bounds localBounds, ref bool hasBounds)
-        {
-            Vector3 min = worldBounds.min;
-            Vector3 max = worldBounds.max;
-            Vector3[] corners =
-            {
-                new Vector3(min.x, min.y, min.z),
-                new Vector3(min.x, min.y, max.z),
-                new Vector3(min.x, max.y, min.z),
-                new Vector3(min.x, max.y, max.z),
-                new Vector3(max.x, min.y, min.z),
-                new Vector3(max.x, min.y, max.z),
-                new Vector3(max.x, max.y, min.z),
-                new Vector3(max.x, max.y, max.z)
-            };
-
-            foreach (Vector3 corner in corners)
-            {
-                Vector3 localCorner = root.InverseTransformPoint(corner);
-                if (!hasBounds)
-                {
-                    localBounds = new Bounds(localCorner, Vector3.zero);
-                    hasBounds = true;
-                    continue;
-                }
-
-                localBounds.Encapsulate(localCorner);
-            }
+            interactionController.Initialize(
+                characterHitArea,
+                characterTransform,
+                companionCamera,
+                behaviorEngine,
+                bubbleTextManager,
+                settingsManager);
         }
 
         private void CreateUi()
@@ -424,7 +343,7 @@ namespace DeskMate
             rectTransform.anchorMax = new Vector2(0f, 1f);
             rectTransform.pivot = new Vector2(0f, 1f);
             rectTransform.anchoredPosition = new Vector2(12f, -12f);
-            rectTransform.sizeDelta = new Vector2(176f, 214f);
+            rectTransform.sizeDelta = new Vector2(176f, 238f);
 
             var background = panel.AddComponent<Image>();
             background.color = new Color(0.08f, 0.09f, 0.11f, 0.82f);
@@ -457,6 +376,8 @@ namespace DeskMate
             debugHitTestText = CreateDebugText(panel.transform, "Hit Test Label", new Vector2(12f, y), new Vector2(152f, 22f), 13, TextAnchor.MiddleLeft, Color.white);
             y -= 24f;
             debugStateText = CreateDebugText(panel.transform, "State Label", new Vector2(12f, y), new Vector2(152f, 22f), 13, TextAnchor.MiddleLeft, Color.white);
+            y -= 24f;
+            debugInteractionText = CreateDebugText(panel.transform, "Interaction Label", new Vector2(12f, y), new Vector2(152f, 22f), 13, TextAnchor.MiddleLeft, Color.white);
         }
 
         private static void EnsureEventSystem()
@@ -562,6 +483,12 @@ namespace DeskMate
             if (debugStateText != null)
             {
                 debugStateText.text = $"State: {characterStateMachine.CurrentState}";
+            }
+
+            if (debugInteractionText != null && interactionController != null)
+            {
+                string pointer = interactionController.IsPointerInside ? "inside" : "outside";
+                debugInteractionText.text = $"Pointer: {pointer} {interactionController.InteractionState}";
             }
         }
 

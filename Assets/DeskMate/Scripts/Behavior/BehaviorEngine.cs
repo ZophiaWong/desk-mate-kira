@@ -5,10 +5,17 @@ namespace DeskMate
     public sealed class BehaviorEngine
     {
         private readonly CharacterStateMachine stateMachine;
+        private readonly Func<bool> isFocusActive;
 
         public BehaviorEngine(CharacterStateMachine stateMachine)
+            : this(stateMachine, null)
+        {
+        }
+
+        public BehaviorEngine(CharacterStateMachine stateMachine, Func<bool> isFocusActive)
         {
             this.stateMachine = stateMachine ?? throw new ArgumentNullException(nameof(stateMachine));
+            this.isFocusActive = isFocusActive;
         }
 
         public CharacterState Handle(ActivityEvent activityEvent)
@@ -18,7 +25,7 @@ namespace DeskMate
             return nextState;
         }
 
-        private static CharacterState MapEvent(ActivityEventType type)
+        private CharacterState MapEvent(ActivityEventType type)
         {
             switch (type)
             {
@@ -26,12 +33,17 @@ namespace DeskMate
                     return CharacterState.WatchingMouse;
                 case ActivityEventType.MouseHover:
                     return CharacterState.Hovered;
+                case ActivityEventType.MouseHoverEnd:
+                    return ResolveBaseState();
                 case ActivityEventType.MouseClick:
                     return CharacterState.Clicked;
+                case ActivityEventType.MouseClickEnd:
+                    return ResolveBaseState();
                 case ActivityEventType.DragStart:
+                case ActivityEventType.Dragging:
                     return CharacterState.Dragging;
                 case ActivityEventType.DragEnd:
-                    return CharacterState.Idle;
+                    return ResolveBaseState();
                 case ActivityEventType.TypingStarted:
                     return CharacterState.Working;
                 case ActivityEventType.TypingBurst:
@@ -43,6 +55,13 @@ namespace DeskMate
                 default:
                     return CharacterState.Idle;
             }
+        }
+
+        private CharacterState ResolveBaseState()
+        {
+            return isFocusActive != null && isFocusActive()
+                ? CharacterState.FocusCountdown
+                : CharacterState.Idle;
         }
     }
 }

@@ -19,6 +19,7 @@ namespace DeskMate
                     new DialogueLine("mouse_hover", "嗯？"),
                     new DialogueLine("mouse_click", "别戳太多次。"),
                     new DialogueLine("drag_start", "我换个位置。"),
+                    new DialogueLine("drag_end", "好了。"),
                     new DialogueLine("typing_started", "我在。")
                 }
             };

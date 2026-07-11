@@ -21,6 +21,10 @@
       "text": "我换个位置。"
     },
     {
+      "id": "drag_end",
+      "text": "好了。"
+    },
+    {
       "id": "typing_started",
       "text": "我在。"
     }

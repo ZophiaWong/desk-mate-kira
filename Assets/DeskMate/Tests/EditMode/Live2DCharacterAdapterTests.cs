@@ -55,6 +55,22 @@ namespace DeskMate.Tests
         }
 
         [Test]
+        public void DraggingStateMapsToDragMotionAndSurprisedExpression()
+        {
+            var root = new GameObject("adapter-drag-test");
+            var controller = root.AddComponent<Live2DModelController>();
+            var adapter = root.AddComponent<Live2DCharacterAdapter>();
+            adapter.Initialize(controller);
+
+            adapter.OnCharacterStateChanged(CharacterState.Dragging);
+
+            Assert.AreEqual("drag", controller.CurrentMotion);
+            Assert.AreEqual("surprised", controller.CurrentExpression);
+
+            Object.DestroyImmediate(root);
+        }
+
+        [Test]
         public void FocusStatesMapToFocusSemanticKeys()
         {
             var root = new GameObject("adapter-focus-test");

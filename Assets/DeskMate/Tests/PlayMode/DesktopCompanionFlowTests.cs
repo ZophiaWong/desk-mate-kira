@@ -93,7 +93,7 @@ namespace DeskMate.Tests
         }
 
         [UnityTest]
-        public IEnumerator DesktopCompanionAppCreatesMouseInteractionColliderForConfiguredModel()
+        public IEnumerator DesktopCompanionAppCreatesDesktopInteractionLoopForConfiguredModel()
         {
             var root = new GameObject("test-live2d-interaction-app");
             root.AddComponent<DesktopCompanionApp>();
@@ -106,12 +106,51 @@ namespace DeskMate.Tests
             var model = character.GetComponent<Live2DModelController>();
             Assert.IsNotNull(model);
 
-            var interaction = Object.FindAnyObjectByType<CharacterInteractionController>();
-            Assert.IsNotNull(interaction);
-            Assert.IsTrue(interaction.transform.IsChildOf(model.VisualRoot));
+            var hitArea = Object.FindAnyObjectByType<CharacterHitArea>();
+            Assert.IsNotNull(hitArea);
+            Assert.IsTrue(hitArea.transform.IsChildOf(model.VisualRoot));
             Assert.IsNotNull(
-                interaction.GetComponent<Collider2D>(),
-                "Unity mouse events require a Collider2D on the same object as CharacterInteractionController.");
+                hitArea.GetComponent<Collider2D>(),
+                "The desktop interaction loop requires a Collider2D-backed CharacterHitArea for the configured model.");
+
+            var interaction = Object.FindAnyObjectByType<DesktopInteractionController>();
+            Assert.IsNotNull(interaction);
+            Assert.IsNull(Object.FindAnyObjectByType<CharacterInteractionController>());
+
+            Object.DestroyImmediate(root);
+        }
+
+        [UnityTest]
+        public IEnumerator DesktopInteractionControllerClickAndDragRouteThroughLive2DAdapter()
+        {
+            var root = new GameObject("test-live2d-desktop-interaction-app");
+            root.AddComponent<DesktopCompanionApp>();
+
+            yield return null;
+
+            GameObject character = GameObject.Find("DeskMate Character");
+            Assert.IsNotNull(character);
+
+            var model = character.GetComponent<Live2DModelController>();
+            var interaction = Object.FindAnyObjectByType<DesktopInteractionController>();
+            var hitArea = Object.FindAnyObjectByType<CharacterHitArea>();
+            Camera camera = Camera.main;
+            Assert.IsNotNull(model);
+            Assert.IsNotNull(interaction);
+            Assert.IsNotNull(hitArea);
+            Assert.IsNotNull(camera);
+
+            Vector2 center = camera.WorldToScreenPoint(hitArea.transform.position);
+            interaction.ProcessPointer(center, true, true, false, Time.unscaledTime);
+            interaction.ProcessPointer(center, false, false, true, Time.unscaledTime + 0.1f);
+
+            Assert.AreEqual("click", model.CurrentMotion);
+
+            Vector2 dragTarget = center + new Vector2(40f, 0f);
+            interaction.ProcessPointer(center, true, true, false, Time.unscaledTime + 0.2f);
+            interaction.ProcessPointer(dragTarget, false, true, false, Time.unscaledTime + 0.3f);
+
+            Assert.AreEqual("drag", model.CurrentMotion);
 
             Object.DestroyImmediate(root);
         }

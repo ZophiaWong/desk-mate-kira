@@ -4,8 +4,11 @@ namespace DeskMate
     {
         MouseNear,
         MouseHover,
+        MouseHoverEnd,
         MouseClick,
+        MouseClickEnd,
         DragStart,
+        Dragging,
         DragEnd,
         TypingStarted,
         TypingBurst,
